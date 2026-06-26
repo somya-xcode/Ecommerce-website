@@ -5,6 +5,7 @@ import { CartProvider } from './context/CartContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import { Toaster } from 'react-hot-toast';
 
 // Pages
 import Home from './pages/Home';
@@ -23,6 +24,16 @@ function App() {
     <Router>
       <AuthProvider>
         <CartProvider>
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              style: {
+                background: '#0f172a',
+                color: '#cbd5e1',
+                border: '1px solid #1e293b',
+              },
+            }}
+          />
           <div className="flex flex-col min-h-screen bg-slate-950 text-slate-150">
             {/* Header persistent navigation */}
             <Navbar />

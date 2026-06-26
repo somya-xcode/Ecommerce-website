@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getAdminStats, getAdminOrders, updateOrderStatus } from '../services/orderService';
 import { getProducts, createProduct, updateProduct, deleteProduct } from '../services/productService';
+import { toast } from 'react-hot-toast';
 import {
   TrendingUp,
   Package,
@@ -96,11 +97,11 @@ const AdminDashboard = () => {
     if (window.confirm('Are you sure you want to delete this product?')) {
       try {
         await deleteProduct(id);
-        alert('Product successfully deleted');
+        toast.success('Product successfully deleted');
         fetchProductsList();
       } catch (err) {
         console.error(err);
-        alert('Failed to delete product');
+        toast.error('Failed to delete product');
       }
     }
   };
@@ -159,17 +160,17 @@ const AdminDashboard = () => {
 
       if (editingProduct) {
         await updateProduct(editingProduct._id, formData);
-        alert('Product successfully updated!');
+        toast.success('Product successfully updated!');
       } else {
         await createProduct(formData);
-        alert('Product successfully created!');
+        toast.success('Product successfully created!');
       }
 
       setIsProductModalOpen(false);
       fetchProductsList();
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.message || 'Failed to save product details.');
+      toast.error(err.response?.data?.message || 'Failed to save product details.');
     } finally {
       setSubmittingProduct(false);
     }
@@ -179,11 +180,11 @@ const AdminDashboard = () => {
   const handleStatusChange = async (orderId, newStatus) => {
     try {
       await updateOrderStatus(orderId, newStatus);
-      alert(`Order status updated to ${newStatus}`);
+      toast.success(`Order status updated to ${newStatus}`);
       fetchOrdersList();
     } catch (err) {
       console.error(err);
-      alert('Failed to update status');
+      toast.error('Failed to update status');
     }
   };
 

@@ -1,64 +1,71 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useEffect, useContext } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { getMe, login as apiLogin, signup as apiSignup } from '../services/authService';
+import {
+  setAuthStart,
+  setAuthSuccess,
+  setAuthFailed,
+  logoutUser,
+  setUserDetails,
+} from '../redux/authSlice';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const { user, loading, isAuthenticated } = useSelector((state) => state.auth);
 
   useEffect(() => {
     const loadUser = async () => {
       const token = localStorage.getItem('token');
       if (token) {
+        dispatch(setAuthStart());
         try {
           const userData = await getMe();
-          setUser(userData);
+          dispatch(setUserDetails(userData));
         } catch (error) {
           console.error('Failed to load user session:', error);
           localStorage.removeItem('token');
-          setUser(null);
+          dispatch(setAuthFailed());
         }
+      } else {
+        // Not loading if no token
+        dispatch(setAuthFailed());
       }
-      setLoading(false);
     };
 
     loadUser();
-  }, []);
+  }, [dispatch]);
 
   const login = async (email, password) => {
-    setLoading(true);
+    dispatch(setAuthStart());
     try {
       const data = await apiLogin(email, password);
       localStorage.setItem('token', data.token);
-      setUser(data.user);
+      dispatch(setAuthSuccess({ user: data.user, token: data.token }));
       return data.user;
     } catch (error) {
-      setUser(null);
+      dispatch(setAuthFailed());
       throw error;
-    } finally {
-      setLoading(false);
     }
   };
 
   const signup = async (name, email, password) => {
-    setLoading(true);
+    dispatch(setAuthStart());
     try {
       const data = await apiSignup(name, email, password);
       localStorage.setItem('token', data.token);
-      setUser(data.user);
+      dispatch(setAuthSuccess({ user: data.user, token: data.token }));
       return data.user;
     } catch (error) {
-      setUser(null);
+      dispatch(setAuthFailed());
       throw error;
-    } finally {
-      setLoading(false);
     }
   };
 
   const logout = () => {
     localStorage.removeItem('token');
-    setUser(null);
+    dispatch(logoutUser());
   };
 
   return (
@@ -69,7 +76,7 @@ export const AuthProvider = ({ children }) => {
         login,
         signup,
         logout,
-        isAuthenticated: !!user,
+        isAuthenticated,
         isAdmin: user?.role === 'admin',
       }}
     >

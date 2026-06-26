@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { getProductById, getProductRecommendations, createProductReview } from '../services/productService';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { toast } from 'react-hot-toast';
 import { Star, ShoppingCart, Plus, Minus, CheckCircle, AlertTriangle, ArrowRight, MessageSquare } from 'lucide-react';
 
 const ProductDetails = () => {
@@ -47,7 +48,7 @@ const ProductDetails = () => {
   const handleAddToCart = () => {
     if (product) {
       addToCart(product, quantity);
-      alert(`${quantity} x ${product.name} added to cart!`);
+      toast.success(`${quantity} x ${product.name} added to cart!`);
     }
   };
 
