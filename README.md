@@ -26,7 +26,7 @@ A premium, full-stack e-commerce application built using MongoDB, Express.js, Re
 ## 📂 Project Structure
 
 ```text
-├── backend/
+├── server/
 │   ├── src/
 │   │   ├── config/          # DB config
 │   │   ├── controllers/     # Controller functions
@@ -38,10 +38,11 @@ A premium, full-stack e-commerce application built using MongoDB, Express.js, Re
 │   ├── tests/               # Backend Jest suites
 │   ├── seed.js              # Database seeder
 │   └── package.json
-├── frontend/
+├── client/
 │   ├── src/
 │   │   ├── components/      # Persistent layouts (Navbar, Footer)
-│   │   ├── context/         # Auth & Cart Global Contexts
+│   │   ├── context/         # Auth & Cart Global Contexts (Redux Backed)
+│   │   ├── redux/           # Redux Toolkit Slices (Auth & Cart state)
 │   │   ├── pages/           # Shop screens (Home, Products, Admin, Checkout)
 │   │   ├── services/        # Axios API Client layers
 │   │   └── tests/           # Frontend Vitest suites
@@ -65,14 +66,14 @@ A premium, full-stack e-commerce application built using MongoDB, Express.js, Re
     ```
 2.  **Install dependencies recursively:**
     ```bash
-    npm run install-all
+    npm run setup
     ```
 3.  **Configure environment values:**
-    *   Duplicate `backend/.env.example` as `backend/.env`
-    *   Duplicate `frontend/.env.example` as `frontend/.env`
-4.  **Seed Database (Optional):**
+    *   Duplicate `server/.env.example` as `server/.env`
+    *   Duplicate `client/.env.example` as `client/.env`
+4.  **Seed Database (Optional, requires local MongoDB):**
     ```bash
-    npm run seed --prefix backend
+    npm run seed --prefix server
     ```
 5.  **Start concurrent servers:**
     ```bash
@@ -84,3 +85,26 @@ A premium, full-stack e-commerce application built using MongoDB, Express.js, Re
     ```bash
     npm test
     ```
+
+---
+
+## 🔐 Demo Credentials
+
+- **Admin Account:** `admin@example.com` / `admin123`
+- **Customer Account:** `user@example.com` / `password123`
+
+---
+
+## 🔮 Future Improvements
+
+- **Embeddings-based recommendations:** Upgrade the content recommendation engine to use OpenAI embeddings or similar vector-based similarity scoring (stored per product in MongoDB vector search + cosine similarity).
+- **Image upload to cloud storage:** Integrate Multer with AWS S3 or Cloudinary storage for product images instead of local filesystem uploads.
+- **Order email notifications:** Integrate SendGrid, Nodemailer, or AWS SES to send HTML order receipts and status change notifications to clients.
+- **Wishlist feature:** Allow users to save products for later to their personal profile.
+
+---
+
+## 📸 Screenshots
+
+![Home Page](./docs/screenshot-home.png)
+
