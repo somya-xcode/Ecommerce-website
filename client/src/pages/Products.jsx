@@ -234,18 +234,29 @@ const Products = () => {
                   {products.map((product) => (
                     <div
                       key={product._id}
-                      className="bg-slate-900 border border-slate-850 rounded-2xl overflow-hidden group hover:border-slate-700/80 transition-all duration-300 flex flex-col"
+                      className="bg-slate-900 border border-slate-850/80 rounded-2xl overflow-hidden group hover:border-indigo-500/40 hover:shadow-2xl hover:shadow-indigo-500/5 transition-all duration-300 flex flex-col transform hover:-translate-y-1"
                     >
                       {/* Image */}
                       <div className="relative aspect-square overflow-hidden bg-slate-950">
                         <img
                           src={product.images?.[0] ? (product.images[0].startsWith('http') ? product.images[0] : `http://localhost:5000${product.images[0]}`) : '/uploads/placeholder.jpg'}
                           alt={product.name}
-                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                          className="w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-700 ease-out"
                           onError={(e) => { e.target.src = '/uploads/placeholder.jpg'; }}
                         />
+                        
+                        {/* Rating Badge Overlay (Myntra-style) */}
+                        {product.rating > 0 && (
+                          <span className="absolute bottom-3 left-3 bg-slate-950/75 backdrop-blur-md px-2 py-0.5 rounded-full text-[10px] font-bold text-slate-100 flex items-center space-x-1 border border-slate-850">
+                            <Star className="h-3 w-3 text-amber-450 fill-current" />
+                            <span>{product.rating}</span>
+                            <span className="text-slate-500">|</span>
+                            <span>{product.numReviews}</span>
+                          </span>
+                        )}
+
                         {product.stock === 0 && (
-                          <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-semibold px-2 py-1 rounded-md">
+                          <span className="absolute top-3 left-3 bg-red-655/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">
                             Out of Stock
                           </span>
                         )}
@@ -254,25 +265,19 @@ const Products = () => {
                       {/* Content */}
                       <div className="p-5 flex-1 flex flex-col">
                         <div className="flex justify-between items-center text-xs">
-                          <span className="text-indigo-400 font-semibold uppercase tracking-wider">{product.category}</span>
-                          {product.rating > 0 && (
-                            <span className="flex items-center text-amber-400 font-semibold space-x-0.5">
-                              <Star className="h-3 w-3 fill-current" />
-                              <span>{product.rating}</span>
-                            </span>
-                          )}
+                          <span className="text-[10px] text-indigo-400 font-bold uppercase tracking-wider">{product.category}</span>
                         </div>
                         <Link to={`/products/${product._id}`} className="mt-1 block">
                           <h3 className="font-bold text-white text-sm line-clamp-1 group-hover:text-indigo-400 transition-colors">
                             {product.name}
                           </h3>
                         </Link>
-                        <p className="text-xs text-slate-400 line-clamp-2 mt-1.5 flex-1">{product.description}</p>
+                        <p className="text-xs text-slate-400 line-clamp-2 mt-1.5 flex-1 leading-relaxed">{product.description}</p>
                         <div className="flex justify-between items-center mt-4 pt-4 border-t border-slate-850">
                           <span className="text-indigo-300 font-extrabold text-base">${product.price.toFixed(2)}</span>
                           <Link
                             to={`/products/${product._id}`}
-                            className="text-xs bg-slate-805 hover:bg-indigo-650 text-white font-bold px-3 py-1.5 rounded-lg transition-colors border border-slate-750"
+                            className="text-xs bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-200 font-bold px-3 py-1.5 rounded-lg transition-colors border border-slate-750 hover:border-indigo-650"
                           >
                             View Details
                           </Link>
