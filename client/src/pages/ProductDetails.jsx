@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getProductById, getProductRecommendations, createProductReview } from '../services/productService';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
-import { Star, ShoppingCart, Plus, Minus, CheckCircle, AlertTriangle, ArrowRight, MessageSquare } from 'lucide-react';
+import { Star, ShoppingCart, Plus, Minus, CheckCircle, AlertTriangle, ArrowRight, MessageSquare, Heart, X } from 'lucide-react';
+import { formatINR } from '../utils/formatCurrency';
+import { addToWishlist } from '../services/wishlistService';
 
 const ProductDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { addToCart } = useCart();
   const { isAuthenticated, user } = useAuth();
   
@@ -15,6 +18,7 @@ const ProductDetails = () => {
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
+  const [addingToCart, setAddingToCart] = useState(false);
   
   // Review form states
   const [rating, setRating] = useState(5);
@@ -45,10 +49,79 @@ const ProductDetails = () => {
     setComment('');
   }, [id]);
 
-  const handleAddToCart = () => {
-    if (product) {
-      addToCart(product, quantity);
-      toast.success(`${quantity} x ${product.name} added to cart!`);
+  const handleAddToCart = async () => {
+    if (!product || addingToCart) return;
+
+    setAddingToCart(true);
+    try {
+      const added = await addToCart(product, quantity);
+      if (!added) return;
+
+      toast.custom((t) => (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl transition-all duration-300 ${
+            t.visible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
+          }`}
+        >
+          <div className="flex items-start gap-3 p-4">
+            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+              <img
+                src={product.images?.[0] ? (product.images[0].startsWith('http') ? product.images[0] : `http://localhost:5000${product.images[0]}`) : '/uploads/placeholder.jpg'}
+                alt=""
+                className="h-full w-full object-cover"
+                onError={(event) => { event.currentTarget.style.display = 'none'; }}
+              />
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e8f0eb] px-1 text-[10px] font-bold text-[#315b4c]">
+                {quantity}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-[#315b4c]">
+                <CheckCircle className="h-4 w-4 shrink-0" />
+                Added to your cart
+              </div>
+              <p className="mt-1 truncate text-sm font-medium text-slate-800">{product.name}</p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Qty {quantity} · {formatINR(product.price * quantity)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => toast.dismiss(t.id)}
+              aria-label="Dismiss cart confirmation"
+              className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="border-t border-slate-100 bg-slate-50 px-4 py-2.5">
+            <Link
+              to="/cart"
+              onClick={() => toast.dismiss(t.id)}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#315b4c] transition-colors hover:text-[#203f34]"
+            >
+              View your cart <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      ), { duration: 5000, position: 'top-right' });
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
+  const handleSaveProduct = async () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    try {
+      await addToWishlist(product._id);
+      toast.success('Saved to your wishlist');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not save this product');
     }
   };
 
@@ -98,11 +171,11 @@ const ProductDetails = () => {
         {/* Product Display Details */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 bg-slate-900 border border-slate-850 p-6 md:p-10 rounded-3xl mb-16">
           {/* Gallery */}
-          <div className="aspect-square bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
+          <div className="product-detail-3d-stage aspect-square bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
             <img
               src={product.images?.[0] ? (product.images[0].startsWith('http') ? product.images[0] : `http://localhost:5000${product.images[0]}`) : '/uploads/placeholder.jpg'}
               alt={product.name}
-              className="w-full h-full object-cover"
+              className="product-detail-3d-image w-full h-full object-cover"
               onError={(e) => { e.target.src = '/uploads/placeholder.jpg'; }}
             />
           </div>
@@ -129,7 +202,7 @@ const ProductDetails = () => {
               </div>
 
               {/* Price */}
-              <p className="text-3xl font-extrabold text-indigo-300 mb-6">${product.price.toFixed(2)}</p>
+              <p className="text-3xl font-extrabold text-indigo-300 mb-6">{formatINR(product.price)}</p>
 
               {/* Description */}
               <p className="text-slate-350 text-sm leading-relaxed mb-6">{product.description}</p>
@@ -172,13 +245,25 @@ const ProductDetails = () => {
                   </div>
                 </div>
 
-                <button
-                  onClick={handleAddToCart}
-                  className="w-full bg-indigo-650 hover:bg-indigo-750 text-white font-bold py-3 px-6 rounded-xl flex items-center justify-center space-x-2 transition-colors"
-                >
-                  <ShoppingCart className="h-5 w-5" />
-                  <span>Add to Shopping Cart</span>
-                </button>
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleAddToCart}
+                    disabled={addingToCart}
+                    className="flex-1 bg-indigo-650 hover:bg-indigo-750 text-white font-bold py-3 px-6 rounded-xl flex items-center justify-center space-x-2 transition-colors disabled:cursor-wait disabled:opacity-70"
+                  >
+                    <ShoppingCart className="h-5 w-5" />
+                    <span>{addingToCart ? 'Adding to cart...' : 'Add to Shopping Cart'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveProduct}
+                    aria-label="Save product to wishlist"
+                    title="Save to wishlist"
+                    className="rounded-xl border border-slate-700 px-4 text-slate-200 transition-colors hover:border-pink-400 hover:text-pink-300"
+                  >
+                    <Heart className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -195,7 +280,7 @@ const ProductDetails = () => {
               {recommendations.map((rec) => (
                 <div
                   key={rec._id}
-                  className="flex-shrink-0 w-64 bg-slate-900 border border-slate-850 rounded-2xl overflow-hidden group hover:border-slate-700/80 transition-all flex flex-col"
+                  className="product-card-3d flex-shrink-0 w-64 bg-slate-900 border border-slate-850 rounded-2xl overflow-hidden group hover:border-slate-700/80 transition-all flex flex-col"
                 >
                   <div className="aspect-square bg-slate-950 overflow-hidden relative">
                     <img
@@ -215,7 +300,7 @@ const ProductDetails = () => {
                       </Link>
                     </div>
                     <div className="flex justify-between items-center mt-3 pt-3 border-t border-slate-850">
-                      <span className="text-indigo-300 font-extrabold text-sm">${rec.price.toFixed(2)}</span>
+                      <span className="text-indigo-300 font-extrabold text-sm">{formatINR(rec.price)}</span>
                       <Link
                         to={`/products/${rec._id}`}
                         className="text-[10px] bg-slate-800 hover:bg-indigo-600 text-white font-bold px-2 py-1 rounded transition-colors"

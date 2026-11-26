@@ -1,24 +1,25 @@
 # Aura E-Commerce Platform (MERN)
 
-A premium, full-stack e-commerce application built using MongoDB, Express.js, React, and Node.js. It features a responsive UI with a dark aesthetic, JWT authentication, a shopping cart, Stripe-backed elements payment forms, an admin product and sales dashboard, and an AI-powered content-based product recommendation carousel.
+A full-stack Indian e-commerce storefront built with MongoDB, Express, React, and Node.js. The product-free landing page links into a 12-category catalog with at least 10 sample products in every category; signing in or creating an account takes customers to the catalog. Sample catalog data is shown in development even when MongoDB is unavailable.
 
 ---
 
 ## 🚀 Key Features
 
-*   **JWT-Based Auth:** Signup, login, and token-based route guards for customer pages and admin operations.
-*   **Catalog Search & Filters:** Real-time search, category selectors, price range limits, and pagination.
-*   **AI Recommendations:** Content-based similarity scoring (category overlap, tag matches, price proximity) matching related products.
-*   **Stripe checkout Integration:** Elements Card forms with secure backend payment intents and a dev-sandbox mock backup.
-*   **Admin Dashboard Console:** Graphic stats tallies (revenue, active products, orders count), inventory item CRUD management modal, and order dispatch tracking.
-*   **Fail-safe DB Mode:** Server falls back automatically to an In-Memory Database Mode if local MongoDB is offline, allowing offline test runs.
+*   **Customer accounts:** JWT login/signup and protected account, order, and wishlist pages.
+*   **Catalog:** 120 sample products across all 12 categories, with search, category and price filters, sorting, pagination, product reviews, and recommendations.
+*   **3D styling:** Subtle CSS perspective and hover depth on product cards, category tiles, and product imagery, with reduced-motion support. Product models are not required.
+*   **Shopping:** Server-backed carts and wishlists for signed-in customers; guest carts are kept locally and merged on sign-in.
+*   **Checkout:** Cash on Delivery is available. Razorpay online checkout is enabled only when server keys are configured; order totals and stock are validated by the server, and payments are verified before an order is marked paid.
+*   **Admin:** Product management, sales summary, order list, and delivery status updates.
+*   **Development fallback:** If MongoDB is offline outside production, the server uses an in-memory sample catalog. Those changes are not persistent.
 
 ---
 
 ## 🛠️ Tech Stack
 
-*   **Frontend:** React (Vite), React Router v6, Tailwind CSS v4, Axios, Lucide Icons, Stripe elements.
-*   **Backend:** Node.js, Express.js, MongoDB + Mongoose, JWT, bcryptjs, Multer, Helmet, CORS.
+*   **Frontend:** React (Vite), React Router v6, Tailwind CSS v4, Axios, Lucide icons.
+*   **Backend:** Node.js, Express.js, MongoDB + Mongoose, JWT, bcryptjs, Multer, Razorpay, Helmet, CORS.
 *   **Testing:** Jest & Supertest (Backend), Vitest & React Testing Library (Frontend).
 
 ---
@@ -68,19 +69,18 @@ A premium, full-stack e-commerce application built using MongoDB, Express.js, Re
     ```bash
     npm run setup
     ```
-3.  **Configure environment values:**
-    *   Duplicate `server/.env.example` as `server/.env`
-    *   Duplicate `client/.env.example` as `client/.env`
-4.  **Seed Database (Optional, requires local MongoDB):**
+3.  **Configure the backend:** Copy `server/.env.example` to `server/.env`, set a private `JWT_SECRET` (at least 32 random characters) and your `MONGO_URI`. Razorpay test credentials are optional; without them, use Cash on Delivery.
+4.  **Seed the catalog (optional; requires MongoDB):**
     ```bash
     npm run seed --prefix server
     ```
-5.  **Start concurrent servers:**
+    **Warning:** seeding clears the existing users, products, and orders in the configured database before inserting the sample accounts and products.
+5.  **Start both servers:**
     ```bash
     npm run dev
     ```
     *   Frontend local dashboard: [http://localhost:5173/](http://localhost:5173/)
-    *   Backend Express server: [http://localhost:5000/](http://localhost:5000/)
+    *   Backend API check: [http://localhost:5000/](http://localhost:5000/)
 6.  **Run tests:**
     ```bash
     npm test
@@ -88,9 +88,8 @@ A premium, full-stack e-commerce application built using MongoDB, Express.js, Re
 
 ---
 
-## 🔐 Demo Credentials
+## Demo credentials
 
-- **Admin Account:** `admin@example.com` / `admin123`
 - **Customer Account:** `user@example.com` / `password123`
 
 ---
@@ -100,7 +99,7 @@ A premium, full-stack e-commerce application built using MongoDB, Express.js, Re
 - **Embeddings-based recommendations:** Upgrade the content recommendation engine to use OpenAI embeddings or similar vector-based similarity scoring (stored per product in MongoDB vector search + cosine similarity).
 - **Image upload to cloud storage:** Integrate Multer with AWS S3 or Cloudinary storage for product images instead of local filesystem uploads.
 - **Order email notifications:** Integrate SendGrid, Nodemailer, or AWS SES to send HTML order receipts and status change notifications to clients.
-- **Wishlist feature:** Allow users to save products for later to their personal profile.
+- Cloudinary uploads, email/OTP account verification and recovery, address book, coupons, returns/refunds, and expanded category/brand/size/color product management are not implemented yet.
 
 ---
 

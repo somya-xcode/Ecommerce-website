@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShoppingBag } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
@@ -13,7 +14,7 @@ const Footer = () => {
               <span>AURA SHOP</span>
             </div>
             <p className="text-sm max-w-sm text-slate-500">
-              Your one-stop premium boutique for cutting-edge electronics, streetwear fashion, and state of the art accessories.
+              Thoughtfully selected fashion, technology and everyday essentials, delivered across India.
             </p>
           </div>
 
@@ -22,13 +23,13 @@ const Footer = () => {
             <h3 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Navigation</h3>
             <ul className="space-y-2 text-sm">
               <li>
-                <a href="/" className="hover:text-indigo-400 transition-colors">Home</a>
+                <Link to="/" className="hover:text-indigo-400 transition-colors">Home</Link>
               </li>
               <li>
-                <a href="/products" className="hover:text-indigo-400 transition-colors">Shop Catalog</a>
+                <Link to="/products" className="hover:text-indigo-400 transition-colors">Shop Catalog</Link>
               </li>
               <li>
-                <a href="/cart" className="hover:text-indigo-400 transition-colors">Shopping Cart</a>
+                <Link to="/cart" className="hover:text-indigo-400 transition-colors">Shopping Cart</Link>
               </li>
             </ul>
           </div>
@@ -37,18 +38,14 @@ const Footer = () => {
           <div>
             <h3 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Stack Details</h3>
             <p className="text-sm text-slate-500">
-              Built using Node.js, Express.js, MongoDB, React, Vite, and styled with Tailwind CSS v4. Payments secured by Stripe.
+              Payments are processed securely through Razorpay. Prices include applicable taxes where shown.
             </p>
           </div>
         </div>
 
         <div className="border-t border-slate-900 mt-8 pt-8 text-center text-xs text-slate-600 flex flex-col md:flex-row items-center justify-between">
           <p>&copy; {new Date().getFullYear()} Aura Shop Inc. All rights reserved.</p>
-          <div className="flex space-x-4 mt-2 md:mt-0">
-            <span className="hover:text-slate-500 cursor-pointer">Privacy Policy</span>
-            <span>&bull;</span>
-            <span className="hover:text-slate-500 cursor-pointer">Terms of Service</span>
-          </div>
+          <p className="mt-2 md:mt-0">Made for everyday shopping in India</p>
         </div>
       </div>
     </footer>

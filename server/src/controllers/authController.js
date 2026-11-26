@@ -1,10 +1,11 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
+const getJwtSecret = require('../config/jwtSecret');
 
 // Helper to generate JWT token
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'ecommerce_secret_jwt_key_987654321', {
+  return jwt.sign({ id }, getJwtSecret(), {
     expiresIn: '30d',
   });
 };
@@ -33,7 +34,7 @@ const signup = async (req, res, next) => {
         _id: mockId,
         name,
         email: email.toLowerCase(),
-        password, // stored plain text for simplicity in mock
+        password: await bcrypt.hash(password, 10),
         role: 'user',
         createdAt: new Date(),
       };
@@ -96,9 +97,7 @@ const login = async (req, res, next) => {
 
     if (global.isMockDb) {
       const user = global.mockUsers.find((u) => u.email === email.toLowerCase());
-      
-      // Let's support both mock password comparison and direct matches
-      if (user && (user.password === password || (await bcrypt.compare(password, user.password).catch(() => false)))) {
+      if (user && (await bcrypt.compare(password, user.password))) {
         return res.json({
           token: generateToken(user._id),
           user: {

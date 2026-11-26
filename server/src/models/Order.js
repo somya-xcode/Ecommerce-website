@@ -41,27 +41,58 @@ const orderSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ['pending', 'paid', 'failed'],
+      enum: ['pending', 'paid', 'failed', 'refunded'],
       default: 'pending',
     },
     orderStatus: {
       type: String,
-      enum: ['processing', 'shipped', 'delivered', 'cancelled'],
-      default: 'processing',
+      enum: [
+        'placed',
+        'confirmed',
+        'processing',
+        'shipped',
+        'out-for-delivery',
+        'delivered',
+        'cancelled',
+        'returned',
+      ],
+      default: 'placed',
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['razorpay', 'cod'],
+      required: true,
+    },
+    subtotal: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    deliveryFee: {
+      type: Number,
+      required: true,
+      min: 0,
     },
     totalAmount: {
       type: Number,
       required: true,
       default: 0.0,
     },
-    stripePaymentIntentId: {
+    razorpayOrderId: {
       type: String,
+    },
+    razorpayPaymentId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
   },
   {
     timestamps: true,
   }
 );
+
+orderSchema.index({ user: 1, createdAt: -1 });
 
 const Order = mongoose.model('Order', orderSchema);
 module.exports = Order;

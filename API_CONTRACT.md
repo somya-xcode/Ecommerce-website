@@ -203,121 +203,67 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 3. Order & Stripe Payment Endpoints
+## 3. Cart and Wishlist
 
-### Create Stripe Payment Intent
+All cart and wishlist endpoints require a Bearer token.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/cart` | Get current user's cart; prices and stock are returned from catalog data. |
+| `POST` | `/api/cart` | Add `{ "productId": "...", "quantity": 1 }`; rejects unavailable quantities. |
+| `PUT` | `/api/cart/:productId` | Set `{ "quantity": 2 }`. |
+| `DELETE` | `/api/cart/:productId` | Remove a cart item. |
+| `DELETE` | `/api/cart` | Clear the current user's cart. |
+| `GET` | `/api/wishlist` | Get current user's saved products. |
+| `POST` | `/api/wishlist` | Save `{ "productId": "..." }`. |
+| `DELETE` | `/api/wishlist/:productId` | Remove a saved product. |
+
+## 4. Orders and Razorpay Payments
+
+Order item prices, delivery fee, total, and stock are always calculated on the server. Indian PIN codes are required for delivery.
+
+### Start a Razorpay payment
 *   **Method:** `POST`
-*   **Path:** `/api/orders/create-payment-intent`
+*   **Path:** `/api/orders/razorpay/order`
 *   **Headers:** `Authorization: Bearer <token>`
-*   **Body:**
-    ```json
-    {
-      "items": [
-        {
-          "product": "60d5ec49f83c2c2d28a3f8b1",
-          "quantity": 2
-        }
-      ]
-    }
-    ```
-*   **Response (200 OK):**
-    ```json
-    {
-      "clientSecret": "pi_3M72B..._secret_...",
-      "amount": 39998
-    }
-    ```
+*   **Body:** `{ "items": [{ "product": "<product-id>", "quantity": 2 }] }`
+*   **Response:** Razorpay order ID, INR amount in paise, key ID, and server-calculated total. Returns `503` if Razorpay keys are not configured.
 
-### Place Order
+### Verify payment and place order
+*   **Method:** `POST`
+*   **Path:** `/api/orders/razorpay/verify`
+*   **Headers:** `Authorization: Bearer <token>`
+*   **Body:** Razorpay checkout response plus `items` and `shippingAddress`.
+*   The server validates the payment signature, fetches the payment from Razorpay, checks captured status/currency/amount, revalidates stock, and only then creates a paid order.
+
+### Place Cash on Delivery order
 *   **Method:** `POST`
 *   **Path:** `/api/orders`
 *   **Headers:** `Authorization: Bearer <token>`
 *   **Body:**
     ```json
     {
-      "items": [
-        {
-          "product": "60d5ec49f83c2c2d28a3f8b1",
-          "quantity": 2,
-          "price": 199.99
-        }
-      ],
+      "items": [{ "product": "<product-id>", "quantity": 2 }],
       "shippingAddress": {
-        "street": "123 Main St",
-        "city": "Metropolis",
-        "state": "NY",
-        "postalCode": "10001",
-        "country": "US"
+        "street": "12 Market Road",
+        "city": "Bengaluru",
+        "state": "Karnataka",
+        "postalCode": "560001",
+        "country": "India"
       },
-      "totalAmount": 399.98,
-      "stripePaymentIntentId": "pi_3M72B..."
+      "paymentMethod": "cod"
     }
     ```
-*   **Response (201 Created):**
-    ```json
-    {
-      "_id": "60d5ec49f83c2c2d28a3f9c2",
-      "user": "60d5ec49f83c2c2d28...",
-      "items": [...],
-      "shippingAddress": {...},
-      "totalAmount": 399.98,
-      "paymentStatus": "paid",
-      "orderStatus": "processing",
-      "createdAt": "2026-06-26T04:00:00Z"
-    }
-    ```
+*   Client-supplied prices and totals are ignored. COD orders have `paymentStatus: "pending"`.
 
-### Get Logged-In User Orders
-*   **Method:** `GET`
-*   **Path:** `/api/orders/myorders`
-*   **Headers:** `Authorization: Bearer <token>`
-*   **Response (200 OK):**
-    ```json
-    [
-      {
-        "_id": "60d5ec49f83c2c2d28a3f9c2",
-        "totalAmount": 399.98,
-        "paymentStatus": "paid",
-        "orderStatus": "processing",
-        "createdAt": "2026-06-26T04:00:00Z"
-      }
-    ]
-    ```
-
-### Get Order by ID
-*   **Method:** `GET`
-*   **Path:** `/api/orders/:id`
-*   **Headers:** `Authorization: Bearer <token>`
-*   **Response (200 OK):**
-    ```json
-    {
-      "_id": "60d5ec49f83c2c2d28a3f9c2",
-      "user": {
-        "_id": "60d5ec49f83c2c2d28...",
-        "name": "John Doe",
-        "email": "john@example.com"
-      },
-      "items": [
-        {
-          "product": {
-            "_id": "60d5ec49f83c2c2d28a3f8b1",
-            "name": "Wireless Headphones",
-            "images": ["/uploads/headphones.jpg"]
-          },
-          "quantity": 2,
-          "price": 199.99
-        }
-      ],
-      "shippingAddress": {...},
-      "totalAmount": 399.98,
-      "paymentStatus": "paid",
-      "orderStatus": "processing"
-    }
-    ```
+### Get orders
+*   `GET /api/orders/myorders` returns the authenticated customer's order history.
+*   `GET /api/orders/:id` returns an order only to its owner or an admin.
+*   Both routes require `Authorization: Bearer <token>`.
 
 ---
 
-## 4. Admin Management Endpoints
+## 5. Admin Management Endpoints
 
 ### Get Admin Stats
 *   **Method:** `GET`
@@ -383,7 +329,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 5. Recommendation Endpoints
+## 6. Recommendation Endpoints
 
 ### AI-Powered Product Recommendations
 *   **Method:** `GET`

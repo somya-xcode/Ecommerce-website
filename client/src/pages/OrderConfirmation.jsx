@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getOrderById } from '../services/orderService';
 import { CheckCircle, Truck, Package, ShieldCheck, CreditCard, ArrowRight } from 'lucide-react';
+import { formatINR } from '../utils/formatCurrency';
 
 const OrderConfirmation = () => {
   const { id } = useParams();
@@ -50,7 +51,9 @@ const OrderConfirmation = () => {
           </div>
           <h1 className="text-3xl font-extrabold text-white tracking-tight">Order Confirmed!</h1>
           <p className="text-slate-400 text-sm mt-2">
-            Thank you for your purchase. Your payment was processed successfully.
+            {order.paymentMethod === 'cod'
+              ? 'Thank you for your order. Please pay when your delivery arrives.'
+              : 'Thank you for your purchase. Your payment was verified successfully.'}
           </p>
           <div className="mt-4 inline-block bg-slate-950 border border-slate-800 px-4 py-1.5 rounded-full text-xs font-mono text-indigo-300">
             ID: {order._id}
@@ -70,14 +73,14 @@ const OrderConfirmation = () => {
                 <div key={item._id} className="flex justify-between items-center text-xs">
                   <div>
                     <p className="font-semibold text-white line-clamp-1">{item.name}</p>
-                    <p className="text-slate-500 mt-0.5">Qty: {item.quantity} @ ${item.price.toFixed(2)}</p>
+                    <p className="text-slate-500 mt-0.5">Qty: {item.quantity} @ {formatINR(item.price)}</p>
                   </div>
-                  <span className="text-indigo-300 font-extrabold">${(item.price * item.quantity).toFixed(2)}</span>
+                  <span className="text-indigo-300 font-extrabold">{formatINR(item.price * item.quantity)}</span>
                 </div>
               ))}
               <div className="border-t border-slate-800 pt-4 flex justify-between font-extrabold text-sm text-white">
-                <span>Grand Total Paid</span>
-                <span className="text-indigo-350">${order.totalAmount.toFixed(2)}</span>
+                <span>Order total</span>
+                <span className="text-indigo-350">{formatINR(order.totalAmount)}</span>
               </div>
             </div>
           </div>

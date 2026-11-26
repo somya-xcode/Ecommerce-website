@@ -13,8 +13,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Redirect to original route if matched, or home page
-  const from = location.state?.from?.pathname || '/';
+  const from = location.state?.from?.pathname || '/products';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,7 +42,7 @@ const Login = () => {
         </h2>
         <p className="mt-2 text-center text-sm text-slate-400">
           Or{' '}
-          <Link to="/signup" className="font-medium text-indigo-400 hover:text-indigo-300 transition-colors">
+          <Link to="/signup" state={location.state} className="font-medium text-indigo-400 hover:text-indigo-300 transition-colors">
             create a new account
           </Link>
         </p>
@@ -119,7 +118,6 @@ const Login = () => {
           </form>
 
           <div className="mt-6 border-t border-slate-800 pt-6 text-xs text-center text-slate-500">
-            <p>Admin credentials: <span className="text-slate-400">admin@example.com / admin123</span></p>
             <p className="mt-1">Customer credentials: <span className="text-slate-400">user@example.com / password123</span></p>
           </div>
         </div>

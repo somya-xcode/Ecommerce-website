@@ -1,12 +1,21 @@
 import API from './api';
 
-export const createPaymentIntent = async (items) => {
-  const response = await API.post('/orders/create-payment-intent', { items });
+export const createRazorpayOrder = async (items) => {
+  const response = await API.post('/orders/razorpay/order', { items });
   return response.data;
 };
 
-export const createOrder = async (orderData) => {
-  const response = await API.post('/orders', orderData);
+export const verifyRazorpayPayment = async (paymentData) => {
+  const response = await API.post('/orders/razorpay/verify', paymentData);
+  return response.data;
+};
+
+export const createOrder = async ({ items, shippingAddress, paymentMethod }) => {
+  const response = await API.post('/orders', {
+    items,
+    shippingAddress,
+    paymentMethod,
+  });
   return response.data;
 };
 

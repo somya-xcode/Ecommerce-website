@@ -81,8 +81,15 @@ const cartSlice = createSlice({
       state.cartCount = 0;
       state.cartTotal = 0;
     },
+    replaceCart: (state, action) => {
+      state.items = action.payload;
+      localStorage.setItem('cartItems', JSON.stringify(state.items));
+      const totals = calculateTotals(state.items);
+      state.cartCount = totals.count;
+      state.cartTotal = totals.total;
+    },
   },
 });
 
-export const { addToCart, removeFromCart, updateQuantity, clearCart } = cartSlice.actions;
+export const { addToCart, removeFromCart, updateQuantity, clearCart, replaceCart } = cartSlice.actions;
 export default cartSlice.reducer;

@@ -1,10 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { getProducts } from '../services/productService';
-import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, Star, Heart } from 'lucide-react';
+import { formatINR } from '../utils/formatCurrency';
+import { useAuth } from '../context/AuthContext';
+import { addToWishlist } from '../services/wishlistService';
+import { toast } from 'react-hot-toast';
+import { SHOP_CATEGORIES } from '../constants/shopCategories';
 
 const Products = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pages, setPages] = useState(1);
@@ -18,7 +25,20 @@ const Products = () => {
   const [sort, setSort] = useState(searchParams.get('sort') || 'newest');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
 
-  const categories = ['All', 'Electronics', 'Clothing', 'Accessories'];
+  const handleSaveProduct = async (product) => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    try {
+      await addToWishlist(product._id);
+      toast.success('Saved to your wishlist');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not save this product');
+    }
+  };
+
+  const categories = ['All', ...SHOP_CATEGORIES];
 
   // Sync state with URL search params changes
   useEffect(() => {
@@ -165,7 +185,7 @@ const Products = () => {
 
               {/* Price Filter Form */}
               <div className="mb-6">
-                <h4 className="text-sm font-semibold text-white mb-2.5">Price Range ($)</h4>
+                <h4 className="text-sm font-semibold text-white mb-2.5">Price Range (₹)</h4>
                 <form onSubmit={handlePriceFilterSubmit} className="flex items-center space-x-2">
                   <input
                     type="number"
@@ -234,16 +254,25 @@ const Products = () => {
                   {products.map((product) => (
                     <div
                       key={product._id}
-                      className="bg-slate-900 border border-slate-850/80 rounded-2xl overflow-hidden group hover:border-indigo-500/40 hover:shadow-2xl hover:shadow-indigo-500/5 transition-all duration-300 flex flex-col transform hover:-translate-y-1"
+                      className="product-card-3d bg-slate-900 border border-slate-850/80 rounded-2xl overflow-hidden group hover:border-indigo-500/40 hover:shadow-2xl hover:shadow-indigo-500/5 transition-all duration-300 flex flex-col"
                     >
                       {/* Image */}
                       <div className="relative aspect-square overflow-hidden bg-slate-950">
                         <img
                           src={product.images?.[0] ? (product.images[0].startsWith('http') ? product.images[0] : `http://localhost:5000${product.images[0]}`) : '/uploads/placeholder.jpg'}
                           alt={product.name}
-                          className="w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-700 ease-out"
+                          className="product-card-3d-image w-full h-full object-cover object-center transition-transform duration-700 ease-out"
                           onError={(e) => { e.target.src = '/uploads/placeholder.jpg'; }}
                         />
+
+                        <button
+                          type="button"
+                          onClick={() => handleSaveProduct(product)}
+                          aria-label={`Add ${product.name} to wishlist`}
+                          className="absolute right-3 top-3 rounded-full border border-slate-700 bg-slate-950/85 p-2 text-slate-200 transition-colors hover:border-pink-400 hover:text-pink-300"
+                        >
+                          <Heart className="h-4 w-4" />
+                        </button>
                         
                         {/* Rating Badge Overlay (Myntra-style) */}
                         {product.rating > 0 && (
@@ -274,10 +303,10 @@ const Products = () => {
                         </Link>
                         <p className="text-xs text-slate-400 line-clamp-2 mt-1.5 flex-1 leading-relaxed">{product.description}</p>
                         <div className="flex justify-between items-center mt-4 pt-4 border-t border-slate-850">
-                          <span className="text-indigo-300 font-extrabold text-base">${product.price.toFixed(2)}</span>
+                          <span className="text-indigo-300 font-extrabold text-base">{formatINR(product.price)}</span>
                           <Link
                             to={`/products/${product._id}`}
-                            className="text-xs bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-200 font-bold px-3 py-1.5 rounded-lg transition-colors border border-slate-750 hover:border-indigo-650"
+                            className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg transition-colors"
                           >
                             View Details
                           </Link>

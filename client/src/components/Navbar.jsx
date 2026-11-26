@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { ShoppingCart, User, Search, LogOut, Menu, X, LayoutDashboard, ShoppingBag } from 'lucide-react';
+import { ShoppingCart, User, Search, LogOut, Menu, X, LayoutDashboard, ShoppingBag, Heart } from 'lucide-react';
+import { SHOP_CATEGORIES } from '../constants/shopCategories';
 
 const Navbar = () => {
   const { user, logout, isAdmin, isAuthenticated } = useAuth();
@@ -59,6 +60,10 @@ const Navbar = () => {
           <div className="hidden md:flex items-center space-x-6">
             <Link to="/products" className="text-slate-300 hover:text-white text-sm font-medium transition-colors">
               Shop
+            </Link>
+
+            <Link to="/wishlist" aria-label="Wishlist" title="Wishlist" className="p-1 text-slate-300 hover:text-white transition-colors">
+              <Heart className="h-5 w-5" />
             </Link>
 
             {/* Cart Link */}
@@ -141,6 +146,9 @@ const Navbar = () => {
                 </span>
               )}
             </Link>
+            <Link to="/wishlist" aria-label="Wishlist" className="relative p-1 text-slate-300 hover:text-white">
+              <Heart className="h-5 w-5" />
+            </Link>
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 focus:outline-none"
@@ -148,6 +156,20 @@ const Navbar = () => {
               {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
           </div>
+        </div>
+      </div>
+
+      <div className="hidden border-t border-slate-800 lg:block">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 overflow-x-auto px-4 py-2.5 text-xs font-medium text-slate-500 sm:px-6 lg:px-8">
+          {SHOP_CATEGORIES.map((category) => (
+            <Link
+              key={category}
+              to={`/products?category=${encodeURIComponent(category)}`}
+              className="shrink-0 transition-colors hover:text-indigo-400"
+            >
+              {category}
+            </Link>
+          ))}
         </div>
       </div>
 
@@ -174,6 +196,14 @@ const Navbar = () => {
             className="block text-slate-300 hover:text-white py-2 text-base font-medium"
           >
             Shop
+          </Link>
+          <Link
+            to="/wishlist"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="flex items-center gap-2 py-2 text-base font-medium text-slate-300 hover:text-white"
+          >
+            <Heart className="h-4 w-4" />
+            Wishlist
           </Link>
 
           {isAuthenticated ? (

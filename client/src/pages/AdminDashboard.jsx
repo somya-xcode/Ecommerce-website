@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getAdminStats, getAdminOrders, updateOrderStatus } from '../services/orderService';
 import { getProducts, createProduct, updateProduct, deleteProduct } from '../services/productService';
 import { toast } from 'react-hot-toast';
+import { formatINR } from '../utils/formatCurrency';
 import {
   TrendingUp,
   Package,
@@ -240,7 +241,7 @@ const AdminDashboard = () => {
                   <div className="bg-slate-900 border border-slate-850 p-6 rounded-2xl flex items-center justify-between">
                     <div>
                       <span className="text-slate-450 text-xs font-semibold uppercase">Total Revenue</span>
-                      <h3 className="text-2xl font-extrabold text-white mt-1">${stats.totalRevenue.toFixed(2)}</h3>
+                      <h3 className="text-2xl font-extrabold text-white mt-1">{formatINR(stats.totalRevenue)}</h3>
                     </div>
                     <div className="p-3 bg-emerald-500/10 rounded-xl text-emerald-400">
                       <DollarSign className="h-6 w-6" />
@@ -297,7 +298,7 @@ const AdminDashboard = () => {
                             <tr key={ord._id}>
                               <td className="py-3 px-4 font-mono text-[10px] text-indigo-400">{ord._id}</td>
                               <td className="py-3 px-4">{ord.user?.name || 'Customer'}</td>
-                              <td className="py-3 px-4 font-bold text-white">${ord.totalAmount.toFixed(2)}</td>
+                              <td className="py-3 px-4 font-bold text-white">{formatINR(ord.totalAmount)}</td>
                               <td className="py-3 px-4">
                                 <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400">
                                   {ord.paymentStatus}
@@ -368,7 +369,7 @@ const AdminDashboard = () => {
                           </div>
                         </td>
                         <td className="py-3 px-4">{prod.category}</td>
-                        <td className="py-3 px-4 font-bold text-indigo-300">${prod.price.toFixed(2)}</td>
+                        <td className="py-3 px-4 font-bold text-indigo-300">{formatINR(prod.price)}</td>
                         <td className="py-3 px-4 font-semibold">{prod.stock} items</td>
                         <td className="py-3 px-4 text-right">
                           <div className="flex justify-end space-x-3">
@@ -426,7 +427,7 @@ const AdminDashboard = () => {
                             <p className="text-[10px] text-slate-500 mt-0.5">{ord.user?.email || 'N/A'}</p>
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-extrabold text-white">${ord.totalAmount.toFixed(2)}</td>
+                        <td className="py-3 px-4 font-extrabold text-white">{formatINR(ord.totalAmount)}</td>
                         <td className="py-3 px-4">
                           <span
                             className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
@@ -446,10 +447,14 @@ const AdminDashboard = () => {
                             onChange={(e) => handleStatusChange(ord._id, e.target.value)}
                             className="bg-slate-950 border border-slate-700 rounded-lg text-slate-100 text-xs px-2.5 py-1 focus:outline-none focus:border-indigo-500"
                           >
+                            <option value="placed">Order placed</option>
+                            <option value="confirmed">Confirmed</option>
                             <option value="processing">Processing</option>
                             <option value="shipped">Shipped</option>
+                            <option value="out-for-delivery">Out for delivery</option>
                             <option value="delivered">Delivered</option>
                             <option value="cancelled">Cancelled</option>
+                            <option value="returned">Returned</option>
                           </select>
                         </td>
                       </tr>
@@ -503,7 +508,7 @@ const AdminDashboard = () => {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-450 mb-1">Price ($)</label>
+                    <label className="block text-xs font-semibold text-slate-450 mb-1">Price (₹)</label>
                     <input
                       type="number"
                       step="0.01"

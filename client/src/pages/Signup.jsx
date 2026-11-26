@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ShoppingBag, Key, Mail, User, AlertCircle } from 'lucide-react';
 
@@ -13,6 +13,7 @@ const Signup = () => {
   
   const { signup } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -29,7 +30,7 @@ const Signup = () => {
     setIsSubmitting(true);
     try {
       await signup(name, email, password);
-      navigate('/');
+      navigate(location.state?.from?.pathname || '/products', { replace: true });
     } catch (err) {
       setError(
         err.response?.data?.message || 
@@ -53,7 +54,7 @@ const Signup = () => {
         </h2>
         <p className="mt-2 text-center text-sm text-slate-400">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300 transition-colors">
+          <Link to="/login" state={location.state} className="font-medium text-indigo-400 hover:text-indigo-300 transition-colors">
             Sign in instead
           </Link>
         </p>

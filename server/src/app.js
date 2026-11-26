@@ -8,6 +8,8 @@ const authRoutes = require('./routes/authRoutes');
 const { productRouter } = require('./routes/productRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const wishlistRoutes = require('./routes/wishlistRoutes');
+const cartRoutes = require('./routes/cartRoutes');
 const { getProductRecommendations } = require('./controllers/productController');
 
 const app = express();
@@ -35,9 +37,6 @@ if (process.env.NODE_ENV !== 'production') {
   });
 }
 
-// Map Webhook endpoint FIRST with raw parser (required by Stripe webhook verification)
-app.use('/api/orders/webhook', express.raw({ type: 'application/json' }));
-
 // Regular JSON parser for other endpoints
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -50,6 +49,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/products', productRouter);
 app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/wishlist', wishlistRoutes);
+app.use('/api/cart', cartRoutes);
 
 // Direct mapping for recommendations path
 app.get('/api/recommendations/:productId', getProductRecommendations);

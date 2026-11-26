@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { Trash2, ArrowRight, Minus, Plus, ShoppingBag, ShoppingCart } from 'lucide-react';
+import { formatINR } from '../utils/formatCurrency';
 
 const Cart = () => {
   const { cartItems, updateQuantity, removeFromCart, cartTotal, cartCount } = useCart();
@@ -49,7 +50,7 @@ const Cart = () => {
                 <div className="flex items-center space-x-4">
                   <div className="h-20 w-20 bg-slate-950 border border-slate-800 rounded-lg overflow-hidden flex-shrink-0">
                     <img
-                      src={item.image.startsWith('http') ? item.image : `http://localhost:5000${item.image}`}
+                      src={item.image?.startsWith('http') ? item.image : `http://localhost:5000${item.image || '/uploads/placeholder.jpg'}`}
                       alt={item.name}
                       className="w-full h-full object-cover"
                       onError={(e) => { e.target.src = '/uploads/placeholder.jpg'; }}
@@ -57,7 +58,7 @@ const Cart = () => {
                   </div>
                   <div>
                     <h3 className="font-bold text-white text-sm line-clamp-1">{item.name}</h3>
-                    <p className="text-xs text-indigo-400 mt-0.5 font-semibold">${item.price.toFixed(2)}</p>
+                    <p className="text-xs text-indigo-400 mt-0.5 font-semibold">{formatINR(item.price)}</p>
                   </div>
                 </div>
 
@@ -82,7 +83,7 @@ const Cart = () => {
 
                   {/* Pricing */}
                   <div className="text-right">
-                    <p className="font-extrabold text-white text-sm">${(item.price * item.quantity).toFixed(2)}</p>
+                    <p className="font-extrabold text-white text-sm">{formatINR(item.price * item.quantity)}</p>
                   </div>
 
                   {/* Remove Button */}
@@ -105,19 +106,17 @@ const Cart = () => {
               <div className="space-y-4 text-sm mb-6">
                 <div className="flex justify-between text-slate-400">
                   <span>Subtotal ({cartCount} items)</span>
-                  <span className="text-slate-100 font-semibold">${cartTotal.toFixed(2)}</span>
+                  <span className="text-slate-100 font-semibold">{formatINR(cartTotal)}</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
                   <span>Shipping Cost</span>
                   <span className="text-slate-100 font-semibold">
-                    {cartTotal > 150 ? 'FREE' : '$10.00'}
+                    {cartTotal >= 999 ? 'FREE' : formatINR(99)}
                   </span>
                 </div>
                 <div className="border-t border-slate-800 pt-4 flex justify-between font-bold text-base text-white">
                   <span>Total Cost</span>
-                  <span className="text-indigo-350">
-                    ${(cartTotal + (cartTotal > 150 ? 0 : 10)).toFixed(2)}
-                  </span>
+                  <span className="text-indigo-350">{formatINR(cartTotal + (cartTotal >= 999 ? 0 : 99))}</span>
                 </div>
               </div>
 

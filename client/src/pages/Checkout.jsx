@@ -1,403 +1,231 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { loadStripe } from '@stripe/stripe-js';
-import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertCircle, CheckCircle, CreditCard, ShieldCheck, Truck } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { createPaymentIntent, createOrder } from '../services/orderService';
-import { CreditCard, Truck, ShoppingBag, AlertCircle, Sparkles } from 'lucide-react';
+import { createOrder, createRazorpayOrder, verifyRazorpayPayment } from '../services/orderService';
+import { formatINR } from '../utils/formatCurrency';
 
-// Dynamically initialize Stripe
-const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_placeholder_key_for_development';
-const stripePromise = stripeKey.includes('placeholder') ? null : loadStripe(stripeKey);
+const loadRazorpay = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
 
-const ShippingAddressSection = ({ shippingAddress, handleInputChange }) => (
-  <div className="bg-slate-900 border border-slate-850 p-6 rounded-2xl">
-    <h2 className="text-lg font-bold text-white mb-4 flex items-center space-x-2">
-      <Truck className="h-5 w-5 text-indigo-400" />
-      <span>Shipping Address</span>
-    </h2>
-
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div className="md:col-span-2">
-        <label className="block text-xs font-semibold text-slate-400 mb-1">Street Address</label>
-        <input
-          type="text"
-          name="street"
-          required
-          value={shippingAddress.street}
-          onChange={handleInputChange}
-          className="w-full bg-slate-950 border border-slate-750 text-slate-100 text-xs px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
-          placeholder="123 Main St"
-        />
-      </div>
-      <div>
-        <label className="block text-xs font-semibold text-slate-400 mb-1">City</label>
-        <input
-          type="text"
-          name="city"
-          required
-          value={shippingAddress.city}
-          onChange={handleInputChange}
-          className="w-full bg-slate-950 border border-slate-750 text-slate-100 text-xs px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
-          placeholder="Metropolis"
-        />
-      </div>
-      <div>
-        <label className="block text-xs font-semibold text-slate-400 mb-1">State / Province</label>
-        <input
-          type="text"
-          name="state"
-          required
-          value={shippingAddress.state}
-          onChange={handleInputChange}
-          className="w-full bg-slate-950 border border-slate-750 text-slate-100 text-xs px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
-          placeholder="NY"
-        />
-      </div>
-      <div>
-        <label className="block text-xs font-semibold text-slate-400 mb-1">Postal Code</label>
-        <input
-          type="text"
-          name="postalCode"
-          required
-          value={shippingAddress.postalCode}
-          onChange={handleInputChange}
-          className="w-full bg-slate-950 border border-slate-750 text-slate-100 text-xs px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
-          placeholder="10001"
-        />
-      </div>
-      <div>
-        <label className="block text-xs font-semibold text-slate-400 mb-1">Country</label>
-        <input
-          type="text"
-          name="country"
-          required
-          value={shippingAddress.country}
-          onChange={handleInputChange}
-          className="w-full bg-slate-950 border border-slate-750 text-slate-100 text-xs px-3 py-2 rounded-lg focus:outline-none focus:border-indigo-500"
-          placeholder="US"
-        />
-      </div>
-    </div>
-  </div>
-);
-
-const OrderSummarySection = ({ cartItems, cartTotal, finalTotal, isProcessing }) => (
-  <div className="bg-slate-900 border border-slate-850 p-6 rounded-2xl sticky top-24">
-    <h3 className="font-bold text-white text-lg mb-6 border-b border-slate-800 pb-2.5 flex items-center space-x-2">
-      <ShoppingBag className="h-5 w-5 text-indigo-400" />
-      <span>Order Summary</span>
-    </h3>
-
-    <div className="space-y-3 mb-6 max-h-48 overflow-y-auto pr-1 scrollbar-thin">
-      {cartItems.map((item) => (
-        <div key={item.product} className="flex justify-between items-center text-xs">
-          <span className="text-slate-350 line-clamp-1 max-w-[150px]">{item.name} x {item.quantity}</span>
-          <span className="text-white font-semibold">${(item.price * item.quantity).toFixed(2)}</span>
-        </div>
-      ))}
-    </div>
-
-    <div className="space-y-3 border-t border-slate-800 pt-4 text-xs mb-6">
-      <div className="flex justify-between text-slate-400">
-        <span>Subtotal</span>
-        <span className="text-white font-semibold">${cartTotal.toFixed(2)}</span>
-      </div>
-      <div className="flex justify-between text-slate-400">
-        <span>Shipping</span>
-        <span className="text-white font-semibold">
-          {cartTotal > 150 ? 'FREE' : '$10.00'}
-        </span>
-      </div>
-      <div className="border-t border-slate-800 pt-3 flex justify-between font-bold text-sm text-white">
-        <span>Grand Total</span>
-        <span className="text-indigo-350">${finalTotal.toFixed(2)}</span>
-      </div>
-    </div>
-
-    <button
-      type="submit"
-      disabled={isProcessing}
-      className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl flex items-center justify-center transition-colors disabled:opacity-50"
-    >
-      {isProcessing ? (
-        <div className="h-5 w-5 border-2 border-t-transparent border-white rounded-full animate-spin"></div>
-      ) : (
-        `Pay $${finalTotal.toFixed(2)}`
-      )}
-    </button>
-  </div>
-);
-
-const MockCheckoutForm = ({ clientSecret, amount }) => {
-  const navigate = useNavigate();
-  const { cartItems, cartTotal, clearCart } = useCart();
-
-  const [shippingAddress, setShippingAddress] = useState({
-    street: '',
-    city: '',
-    state: '',
-    postalCode: '',
-    country: 'US',
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
   });
 
-  const [error, setError] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  const finalTotal = cartTotal + (cartTotal > 150 ? 0 : 10);
-
-  const handleInputChange = (e) => {
-    setShippingAddress({
-      ...shippingAddress,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setIsProcessing(true);
-
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 1500)); // mock delay
-      
-      const orderData = {
-        items: cartItems,
-        shippingAddress,
-        totalAmount: finalTotal,
-        stripePaymentIntentId: clientSecret || `mock_secret_payment_${Date.now()}`,
-      };
-
-      const createdOrder = await createOrder(orderData);
-      clearCart();
-      navigate(`/order-confirmation/${createdOrder._id}`);
-    } catch (err) {
-      console.error(err);
-      setError(err.message || 'Payment processing failed. Please try again.');
-      setIsProcessing(false);
-    }
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <div className="lg:col-span-2 space-y-6">
-        <ShippingAddressSection shippingAddress={shippingAddress} handleInputChange={handleInputChange} />
-        
-        <div className="bg-slate-900 border border-slate-850 p-6 rounded-2xl">
-          <h2 className="text-lg font-bold text-white mb-4 flex items-center space-x-2">
-            <CreditCard className="h-5 w-5 text-indigo-400" />
-            <span>Payment Method</span>
-          </h2>
-
-          {error && (
-            <div className="mb-4 bg-red-950/45 border border-red-500/45 text-red-200 p-3 rounded-lg flex items-center space-x-2 text-xs">
-              <AlertCircle className="h-4.5 w-4.5 text-red-400 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="bg-indigo-950/40 border border-indigo-500/40 p-4 rounded-xl text-indigo-350 text-xs mb-4">
-            <div className="flex items-center space-x-2 font-bold mb-1">
-              <Sparkles className="h-4.5 w-4.5 text-indigo-400" />
-              <span>Sandbox Mode Active</span>
-            </div>
-            <p>Stripe is running in mock mode. You do not need to enter actual credit card details. Click the purchase button to process a mock transaction.</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="lg:col-span-1">
-        <OrderSummarySection cartItems={cartItems} cartTotal={cartTotal} finalTotal={finalTotal} isProcessing={isProcessing} />
-      </div>
-    </form>
-  );
-};
-
-const StripeCheckoutForm = ({ clientSecret, amount }) => {
-  const stripe = useStripe();
-  const elements = useElements();
-  const navigate = useNavigate();
-  const { cartItems, cartTotal, clearCart } = useCart();
-
-  const [shippingAddress, setShippingAddress] = useState({
-    street: '',
-    city: '',
-    state: '',
-    postalCode: '',
-    country: 'US',
-  });
-
-  const [error, setError] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  const finalTotal = cartTotal + (cartTotal > 150 ? 0 : 10);
-
-  const handleInputChange = (e) => {
-    setShippingAddress({
-      ...shippingAddress,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setIsProcessing(true);
-
-    try {
-      if (!stripe || !elements) {
-        throw new Error('Stripe is not fully initialized. Try again.');
-      }
-
-      const cardElement = elements.getElement(CardElement);
-      const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
-        payment_method: {
-          card: cardElement,
-          billing_details: {
-            name: 'Card Holder',
-          },
-        },
-      });
-
-      if (stripeError) {
-        throw new Error(stripeError.message);
-      }
-
-      if (paymentIntent.status !== 'succeeded') {
-        throw new Error('Payment status: ' + paymentIntent.status);
-      }
-
-      const orderData = {
-        items: cartItems,
-        shippingAddress,
-        totalAmount: finalTotal,
-        stripePaymentIntentId: paymentIntent.id,
-      };
-
-      const createdOrder = await createOrder(orderData);
-      clearCart();
-      navigate(`/order-confirmation/${createdOrder._id}`);
-    } catch (err) {
-      console.error(err);
-      setError(err.message || 'Payment processing failed. Please try again.');
-      setIsProcessing(false);
-    }
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <div className="lg:col-span-2 space-y-6">
-        <ShippingAddressSection shippingAddress={shippingAddress} handleInputChange={handleInputChange} />
-
-        <div className="bg-slate-900 border border-slate-850 p-6 rounded-2xl">
-          <h2 className="text-lg font-bold text-white mb-4 flex items-center space-x-2">
-            <CreditCard className="h-5 w-5 text-indigo-400" />
-            <span>Payment Method</span>
-          </h2>
-
-          {error && (
-            <div className="mb-4 bg-red-950/45 border border-red-500/45 text-red-200 p-3 rounded-lg flex items-center space-x-2 text-xs">
-              <AlertCircle className="h-4.5 w-4.5 text-red-400 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="bg-slate-950 border border-slate-850 p-4 rounded-xl">
-            <CardElement
-              options={{
-                style: {
-                  base: {
-                    fontSize: '14px',
-                    color: '#f8fafc',
-                    fontFamily: 'Inter, system-ui, sans-serif',
-                    '::placeholder': {
-                      color: '#64748b',
-                    },
-                  },
-                  invalid: {
-                    color: '#ef4444',
-                  },
-                },
-              }}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="lg:col-span-1">
-        <OrderSummarySection cartItems={cartItems} cartTotal={cartTotal} finalTotal={finalTotal} isProcessing={isProcessing} />
-      </div>
-    </form>
-  );
+const initialAddress = {
+  street: '',
+  city: '',
+  state: '',
+  postalCode: '',
+  country: 'India',
 };
 
 const Checkout = () => {
-  const { cartItems } = useCart();
-  const [clientSecret, setClientSecret] = useState('');
-  const [amount, setAmount] = useState(0);
-  const [isMock, setIsMock] = useState(true);
-  const [loading, setLoading] = useState(true);
-  const [initError, setInitError] = useState('');
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { cartItems, cartTotal, clearCart } = useCart();
+  const [shippingAddress, setShippingAddress] = useState(initialAddress);
+  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [error, setError] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  useEffect(() => {
-    const initializePaymentIntent = async () => {
-      if (cartItems.length === 0) return;
-      try {
-        const data = await createPaymentIntent(cartItems);
-        setClientSecret(data.clientSecret);
-        setAmount(data.amount);
-        setIsMock(!!data.isMock);
-      } catch (err) {
-        console.error(err);
-        setInitError('Failed to initialize payment gateway.');
-      } finally {
-        setLoading(false);
+  const deliveryFee = cartTotal >= 999 ? 0 : 99;
+  const estimatedTotal = cartTotal + deliveryFee;
+  const orderItems = cartItems.map(({ product, quantity }) => ({ product, quantity }));
+
+  const handleAddressChange = (event) => {
+    setShippingAddress((address) => ({
+      ...address,
+      [event.target.name]: event.target.value,
+    }));
+  };
+
+  const completeOrder = (order) => {
+    clearCart();
+    navigate(`/order-confirmation/${order._id}`);
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    setIsProcessing(true);
+
+    try {
+      if (paymentMethod === 'cod') {
+        const order = await createOrder({
+          items: orderItems,
+          shippingAddress,
+          paymentMethod: 'cod',
+        });
+        completeOrder(order);
+        return;
       }
-    };
-    initializePaymentIntent();
-  }, [cartItems]);
+
+      const loaded = await loadRazorpay();
+      if (!loaded) throw new Error('Unable to load Razorpay checkout. Check your connection and try again.');
+
+      const checkoutOrder = await createRazorpayOrder(orderItems);
+      const checkout = new window.Razorpay({
+        key: checkoutOrder.keyId,
+        amount: checkoutOrder.amount,
+        currency: checkoutOrder.currency,
+        name: 'Aura Shop',
+        description: 'Your Aura Shop order',
+        order_id: checkoutOrder.id,
+        prefill: { name: user?.name || '', email: user?.email || '' },
+        theme: { color: '#315b4c' },
+        modal: {
+          ondismiss: () => setIsProcessing(false),
+        },
+        handler: async (paymentResponse) => {
+          try {
+            const order = await verifyRazorpayPayment({
+              ...paymentResponse,
+              items: orderItems,
+              shippingAddress,
+            });
+            completeOrder(order);
+          } catch (verificationError) {
+            setError(
+              verificationError.response?.data?.message ||
+                'We could not verify the payment. Please contact support before trying again.'
+            );
+            setIsProcessing(false);
+          }
+        },
+      });
+
+      checkout.on('payment.failed', (paymentError) => {
+        setError(paymentError.error?.description || 'Payment was not completed. You can try again.');
+        setIsProcessing(false);
+      });
+      checkout.open();
+    } catch (submitError) {
+      setError(
+        submitError.response?.data?.message ||
+          submitError.message ||
+          'Unable to place your order. Please try again.'
+      );
+      setIsProcessing(false);
+    }
+  };
 
   if (cartItems.length === 0) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center">
-        <h2 className="text-xl font-bold">No items to checkout</h2>
-        <a href="/products" className="text-indigo-400 hover:underline mt-2">Browse Catalog</a>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-500"></div>
-      </div>
-    );
-  }
-
-  if (initError) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center">
-        <AlertCircle className="h-16 w-16 text-red-500 mb-4 animate-pulse" />
-        <h2 className="text-xl font-bold">{initError}</h2>
-        <a href="/cart" className="text-indigo-400 hover:underline mt-2">Return to Shopping Cart</a>
+      <div className="min-h-[65vh] bg-slate-950 text-slate-100 flex flex-col items-center justify-center px-4">
+        <h1 className="text-xl font-bold">Your bag is empty</h1>
+        <Link to="/products" className="mt-3 text-indigo-400 hover:underline">Continue shopping</Link>
       </div>
     );
   }
 
   return (
-    <div className="bg-slate-950 min-h-screen text-slate-100 py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-extrabold text-white tracking-tight mb-8">Secure Checkout</h1>
+    <div className="min-h-screen bg-slate-950 text-slate-100 py-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-8">
+          <p className="text-xs text-indigo-300 font-semibold uppercase tracking-widest">Aura Shop • Checkout</p>
+          <h1 className="mt-2 text-3xl font-bold text-white">Complete your order</h1>
+          <p className="mt-1 text-sm text-slate-400">Secure checkout with delivery across India.</p>
+        </div>
 
-        {isMock || !stripePromise ? (
-          /* Render Form in Mock Mode without Stripe Providers */
-          <MockCheckoutForm clientSecret={clientSecret} amount={amount} />
-        ) : (
-          /* Render Form with Stripe Elements */
-          <Elements stripe={stripePromise} options={{ clientSecret }}>
-            <StripeCheckoutForm clientSecret={clientSecret} amount={amount} />
-          </Elements>
+        {error && (
+          <div role="alert" className="mb-6 flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
         )}
+
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-2">
+            <section className="rounded-xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
+              <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold text-white">
+                <Truck className="h-5 w-5 text-indigo-300" />
+                Delivery address
+              </h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="sm:col-span-2">
+                  <span className="mb-1 block text-xs font-medium text-slate-300">Street address</span>
+                  <input name="street" autoComplete="street-address" required value={shippingAddress.street} onChange={handleAddressChange} className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs font-medium text-slate-300">City</span>
+                  <input name="city" autoComplete="address-level2" required value={shippingAddress.city} onChange={handleAddressChange} className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs font-medium text-slate-300">State</span>
+                  <input name="state" autoComplete="address-level1" required value={shippingAddress.state} onChange={handleAddressChange} className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs font-medium text-slate-300">PIN code</span>
+                  <input name="postalCode" autoComplete="postal-code" inputMode="numeric" pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit Indian PIN code" required value={shippingAddress.postalCode} onChange={handleAddressChange} className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400" />
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs font-medium text-slate-300">Country</span>
+                  <input name="country" autoComplete="country-name" required value={shippingAddress.country} onChange={handleAddressChange} className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-400" />
+                </label>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
+              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-white">
+                <CreditCard className="h-5 w-5 text-indigo-300" />
+                Payment method
+              </h2>
+              <div className="space-y-3">
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-700 p-4 hover:border-slate-500">
+                  <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="mt-1 accent-indigo-500" />
+                  <span>
+                    <span className="block text-sm font-semibold text-white">Cash on Delivery</span>
+                    <span className="mt-1 block text-xs text-slate-400">Pay when your order arrives.</span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-700 p-4 hover:border-slate-500">
+                  <input type="radio" name="paymentMethod" value="razorpay" checked={paymentMethod === 'razorpay'} onChange={() => setPaymentMethod('razorpay')} className="mt-1 accent-indigo-500" />
+                  <span>
+                    <span className="block text-sm font-semibold text-white">UPI, cards & more</span>
+                    <span className="mt-1 block text-xs text-slate-400">Secure online payment powered by Razorpay.</span>
+                  </span>
+                </label>
+              </div>
+              <p className="mt-4 flex items-center gap-2 text-xs text-slate-400">
+                <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                Online orders are confirmed only after server-side payment verification.
+              </p>
+            </section>
+          </div>
+
+          <aside className="h-fit rounded-xl border border-slate-800 bg-slate-900 p-5 sm:p-6 lg:sticky lg:top-24">
+            <h2 className="border-b border-slate-800 pb-4 text-lg font-semibold text-white">Order summary</h2>
+            <div className="my-4 max-h-56 space-y-3 overflow-y-auto">
+              {cartItems.map((item) => (
+                <div key={item.product} className="flex justify-between gap-3 text-sm">
+                  <span className="line-clamp-2 text-slate-300">{item.name} × {item.quantity}</span>
+                  <span className="shrink-0 text-white">{formatINR(item.price * item.quantity)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-3 border-t border-slate-800 pt-4 text-sm">
+              <div className="flex justify-between text-slate-400"><span>Subtotal</span><span className="text-white">{formatINR(cartTotal)}</span></div>
+              <div className="flex justify-between text-slate-400"><span>Delivery</span><span className="text-white">{deliveryFee ? formatINR(deliveryFee) : 'Free'}</span></div>
+              <div className="flex justify-between border-t border-slate-800 pt-3 font-bold text-white"><span>Total</span><span>{formatINR(estimatedTotal)}</span></div>
+            </div>
+            <p className="mt-3 text-[11px] leading-relaxed text-slate-500">The final total is recalculated from current product prices and stock on the server.</p>
+            <button type="submit" disabled={isProcessing} className="mt-5 w-full rounded-md bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60">
+              {isProcessing ? 'Processing…' : paymentMethod === 'cod' ? 'Place order' : 'Continue to payment'}
+            </button>
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+              <CheckCircle className="h-3.5 w-3.5 text-emerald-500" /> Secure checkout
+            </p>
+          </aside>
+        </form>
       </div>
     </div>
   );

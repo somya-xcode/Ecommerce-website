@@ -87,7 +87,18 @@ const updateOrderStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
 
-    if (!['processing', 'shipped', 'delivered', 'cancelled'].includes(status)) {
+    if (
+      ![
+        'placed',
+        'confirmed',
+        'processing',
+        'shipped',
+        'out-for-delivery',
+        'delivered',
+        'cancelled',
+        'returned',
+      ].includes(status)
+    ) {
       res.status(400);
       throw new Error('Invalid order status');
     }

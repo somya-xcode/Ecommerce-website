@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyOrders } from '../services/orderService';
 import { ShoppingBag, Eye, Calendar, DollarSign, AlertCircle } from 'lucide-react';
+import { formatINR } from '../utils/formatCurrency';
 
 const MyOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -73,7 +74,7 @@ const MyOrders = () => {
                         </span>
                       </td>
                       <td className="px-6 py-4 font-bold text-white whitespace-nowrap">
-                        ${order.totalAmount.toFixed(2)}
+                        {formatINR(order.totalAmount)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span

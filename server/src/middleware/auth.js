@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const getJwtSecret = require('../config/jwtSecret');
 
 const protect = async (req, res, next) => {
   let token;
@@ -13,7 +14,7 @@ const protect = async (req, res, next) => {
       token = req.headers.authorization.split(' ')[1];
 
       // Verify token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'ecommerce_secret_jwt_key_987654321');
+      const decoded = jwt.verify(token, getJwtSecret());
 
       if (global.isMockDb) {
         const user = global.mockUsers.find((u) => u._id === decoded.id);
